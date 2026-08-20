@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "274549578801",
+    "project_id": "hydrosync-49aaa",
+    "storage_bucket": "hydrosync-49aaa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:274549578801:android:d56de4ea3c6a4e65404910",
+        "android_client_info": {
+          "package_name": "com.example.hydrosync"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMMCGyR_Qo0mGZY68KkkGwolXBjt2EfDE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

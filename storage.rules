@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper: Check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: Check if user owns the storage path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Helper: Check if user has admin privileges
+    function isAdmin() {
+      return isAuthenticated() && (
+        (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+         (firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin == true)) ||
+        (request.auth.token.email != null && request.auth.token.email.matches('.*admin.*'))
+      );
+    }
+
+    // ============================================================
+    // REPORT ATTACHMENTS (reports/{userId}/{reportId}/{fileName})
+    // ============================================================
+    match /reports/{userId}/{reportId}/{fileName} {
+      // READ: Allowed if user is the photo owner or an administrator
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+
+      // WRITE: Allowed if user is the report owner or an admin.
+      // Requires image MIME type and file size under 10MB.
+      allow write: if (isOwner(userId) || isAdmin())
+                   && request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: Check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper: Check if user owns the document / resource
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Helper: Check if user has administrator role
+    function isAdmin() {
+      return isAuthenticated() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true)) ||
+        (request.auth.token.email != null && request.auth.token.email.matches('.*admin.*'))
+      );
+    }
+
+    // ============================================================
+    // USERS COLLECTION
+    // ============================================================
+    match /users/{userId} {
+      // Normal user can only read/write their own profile
+      allow read, write: if isOwner(userId);
+      // Admin can read all user profiles for verification
+      allow read: if isAdmin();
+    }
+
+    // ============================================================
+    // REPORTS COLLECTION
+    // ============================================================
+    match /reports/{reportId} {
+      // READ: Normal users can ONLY read their own reports (userId matches auth.uid).
+      // Admins can read all reports across all users.
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      // CREATE: Authenticated users can create reports if userId matches auth.uid
+      allow create: if isAuthenticated() 
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.problemType is string
+                    && request.resource.data.description is string;
+
+      // UPDATE: Only Admins can modify status, assignedDepartment, adminComment, etc.
+      allow update: if isAdmin();
+
+      // DELETE: Only Admins can delete report records
+      allow delete: if isAdmin();
+    }
+  }
+}
